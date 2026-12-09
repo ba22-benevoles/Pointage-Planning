@@ -331,6 +331,7 @@
       <span class="sub">Banque Alimentaire — Lannion</span>
     </div>
     <div class="header-right">
+      <div id="supervisionKiosque"></div>
       <div class="clock" id="clock">--:--</div>
       <button class="admin-entry" id="btnAbsence">Signaler une absence à venir</button>
       <button class="admin-entry" id="btnOpenAdmin">Espace admin</button>
@@ -362,7 +363,10 @@
       <span class="admin-badge">Mode admin</span>
       <span class="sub">Bénévoles &amp; planning — Lannion</span>
     </div>
-    <button class="btn-finish" id="btnFinishAdmin">Terminer et repasser en pointage</button>
+    <div style="display:flex; align-items:center; gap:14px;">
+      <div id="supervisionAdmin"></div>
+      <button class="btn-finish" id="btnFinishAdmin">Terminer et repasser en pointage</button>
+    </div>
   </header>
   <nav class="tabs">
     <button class="tab-btn active" data-view="benevoles">Bénévoles</button>
@@ -1413,7 +1417,7 @@
 
   // ---- Publipostage : application séparée, sur le PC de la BA, exposée par ngrok
   // (offre gratuite → page d'avertissement ngrok à la première visite, d'où la fenêtre explicative)
-  const URL_PUBLIPOSTAGE = 'https://VOTRE-DOMAINE.ngrok-free.app'; // ← adresse ngrok du publipostage
+  const URL_PUBLIPOSTAGE = 'https://cabdriver-sworn-jeeringly.ngrok-free.dev'; // ← adresse ngrok du publipostage
   const publiOverlay = document.getElementById('publiOverlay');
   const fermerPubli = () => publiOverlay.classList.remove('open');
   document.getElementById('btnPublipostage').onclick = () => publiOverlay.classList.add('open');
@@ -2784,6 +2788,20 @@
     document.getElementById('btnOpenAdmin').click();
   }
 </script>
+
+<!-- Voyant de supervision des tunnels et proxys (Uptime Kuma via la fonction Supabase kuma-status) -->
+<script>
+  window.SUPERVISION_CONFIG = {
+    cibles: [
+      { container: '#supervisionKiosque', mode: 'kiosque' },  // visible, non cliquable
+      { container: '#supervisionAdmin',   mode: 'admin' }     // cliquable : détail par sonde
+    ],
+    url: SUPABASE_URL + '/functions/v1/kuma-status',
+    anonKey: SUPABASE_ANON_KEY,
+    kumaPage: 'https://status.geronimo22.ynh.fr/status/ba22'
+  };
+</script>
+<script src="supervision.js?v=6"></script>
 
 </body>
 </html>
