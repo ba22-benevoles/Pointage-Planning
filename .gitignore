@@ -15,3 +15,15 @@ donn*salari*
 supabase/.temp/
 Archive_Statichost/
 *.patch
+
+# Données personnelles : jamais dans Git
+Cerfa/
+assoconnect_export_*.xlsx
+sql/import_benevoles_*.sql
+données salariés*/
+
+# Fichiers produits
+Dossier_saint_brieuc/
+*.zip
+*.bak
+sql/schema_public_*.sql
