@@ -460,8 +460,8 @@
         <textarea id="planningMessageAdmin" rows="2" placeholder="Laisser vide pour ne rien ajouter…" style="width:100%; max-width:600px; padding:10px 12px; font-size:14px; border:2px solid var(--line); border-radius:8px; font-family:inherit; box-sizing:border-box;"></textarea>
       </div>
       <div style="display:flex; gap:10px; margin-top: 20px; align-items:center; flex-wrap:wrap;">
-        <button class="btn-cancel hidden" id="btnRegenererPlanning">Régénérer une proposition</button>
-        <button class="btn-save hidden" id="btnEnregistrerPlanning">Enregistrer ce planning</button>
+        <button class="btn-cancel hidden" id="btnRegenererPlanning" title="Recalcule toute la semaine à partir des fiches actuelles (jours habituels, postes, absences). Les retouches faites à la main sur cette semaine seront perdues. Rien n'est enregistré tant que vous ne cliquez pas sur « Enregistrer ce planning ».">Régénérer une proposition</button>
+        <button class="btn-save hidden" id="btnEnregistrerPlanning" title="Fige la semaine telle qu'affichée. Ensuite, un changement sur une fiche (jours, postes) ne la modifie plus : seules les absences déclarées retirent automatiquement une personne.">Enregistrer ce planning</button>
         <button class="btn-primary hidden" id="btnImprimer">Imprimer ce planning</button>
         <input type="email" id="planningEmailTest" placeholder="Email de test (vide = tous les bénévoles)" class="hidden" style="padding:10px 12px; font-size:14px; border:2px solid var(--line); border-radius:8px; min-width:260px;">
         <button class="btn-primary hidden" id="btnEnvoyerPlanning" style="background:#3E6B8F;">✉️ Envoyer</button>
@@ -520,6 +520,15 @@
           <div class="field"><label>Indemnité kilométrique (€/km)</label><input type="text" id="paramIK"></div>
         </div>
         <button class="btn-save" id="btnSaveParametres">Enregistrer cette année</button>
+      </div>
+
+      <div class="conge-form">
+        <div style="font-weight:700; color:var(--ink); margin-bottom:6px;">Session non clôturée</div>
+        <p style="color:var(--ink-soft); font-size:13px; margin:0 0 12px;">Durée comptée quand un bénévole a pointé son arrivée mais pas son départ (régularisation au kiosque et bilans).</p>
+        <div class="field-row" style="align-items:flex-end;">
+          <div class="field" style="flex:0 0 220px;"><label>Durée forfaitaire (minutes)</label><input type="number" id="paramForfait" min="30" max="720" step="15"></div>
+          <div class="field" style="flex:0 0 auto;"><button class="btn-save" id="btnSaveForfait">Enregistrer</button></div>
+        </div>
       </div>
 
       <table style="margin-top: 10px;">
@@ -729,6 +738,7 @@
   let conges = [];         // { id, benevole_id, debut, fin, type, origine }
   let POSTES = [];         // [ nom, nom, ... ] pour les checkboxes
   let POSTES_CONFIG = [];  // [ { id, nom, min, max } ]
+  let FORFAIT_MINUTES = 180; // durée forfaitaire d'une session non clôturée (table parametres)
 
   function todayISO() {
     const d = new Date();
@@ -748,6 +758,7 @@
     return date + ' — ' + nowStr();
   }
   function formatDate(iso) { const [y,m,d] = iso.split('-'); return `${d}/${m}/${y}`; }
+  function formatDuree(min) { const h = Math.floor(min / 60), m = min % 60; return h + 'h' + (m ? String(m).padStart(2, '0') : ''); }
 
   // ====================================================
   // CHARGEMENT DES DONNÉES
@@ -897,7 +908,14 @@
     planningDuJourIds = new Set((data || []).map(r => r.benevole_id));
   }
 
+  async function chargerForfait() {
+    const { data, error } = await sb.from('parametres').select('valeur').eq('cle', 'forfait_session_minutes').maybeSingle();
+    if (error) { console.error(error); return; }
+    if (data) FORFAIT_MINUTES = parseInt(data.valeur, 10) || 180;
+  }
+
   async function chargerTout() {
+    await chargerForfait();
     await chargerPostes();
     await chargerBenevoles();
     await chargerConges();
@@ -1092,7 +1110,7 @@
     if (action === 'regulariser') {
       actionEl.textContent = 'RÉGULARISATION';
       actionEl.className = 'action-word depart';
-      warningZone.innerHTML = `<div class="warning">⚠️ Le départ du ${formatDate(p.dateSession)} n'avait pas été pointé. En confirmant : cette ancienne session sera close avec une durée forfaitaire de 3h, puis votre arrivée d'aujourd'hui sera enregistrée.</div>`;
+      warningZone.innerHTML = `<div class="warning">⚠️ Le départ du ${formatDate(p.dateSession)} n'avait pas été pointé. En confirmant : cette ancienne session sera close avec une durée forfaitaire de ${formatDuree(FORFAIT_MINUTES)}, puis votre arrivée d'aujourd'hui sera enregistrée.</div>`;
     } else {
       actionEl.textContent = action === 'arrivee' ? 'ARRIVÉE' : 'DÉPART';
       actionEl.className = 'action-word ' + (action === 'arrivee' ? 'arrivee' : 'depart');
@@ -1109,7 +1127,7 @@
     const p = benevoles.find(x => x.id === pending.id);
 
     if (pending.action === 'regulariser') {
-      // 1. Clôture l'ancienne session ouverte avec une durée forfaitaire de 3h
+      // 1. Clôture l'ancienne session ouverte avec la durée forfaitaire du site (FORFAIT_MINUTES)
       //    (on ne connaît pas la vraie heure de départ, donc pas question de
       //    calculer une durée à partir de l'heure actuelle, qui n'aurait aucun sens).
       const { data: ouvert } = await sb.from('pointages')
@@ -1118,7 +1136,7 @@
       if (ouvert) {
         const [h, m, s] = (ouvert.heure_arrivee || '00:00:00').split(':').map(Number);
         const depart = new Date(2000, 0, 1, h, m, s);
-        depart.setHours(depart.getHours() + 3);
+        depart.setMinutes(depart.getMinutes() + FORFAIT_MINUTES);
         const heureDepartForfait = String(depart.getHours()).padStart(2, '0') + ':' + String(depart.getMinutes()).padStart(2, '0') + ':00';
         const { error: err1 } = await sb.from('pointages').update({ heure_depart: heureDepartForfait }).eq('id', ouvert.id);
         if (err1) { alert('Erreur lors de la régularisation, réessaie.'); return; }
@@ -1722,6 +1740,17 @@
       await sb.from('disponibilites').insert(rows);
     }
 
+    // Jours habituels retirés : les plannings déjà enregistrés ne sont pas modifiés
+    if (editingId !== null) {
+      const ancienne = benevoles.find(b => b.id === editingId);
+      const retires = ((ancienne && ancienne.jours) || []).filter(j => !joursChoisis.includes(j));
+      if (retires.length) {
+        alert(`Jours habituels retirés : ${retires.map(j => JOUR_NOM_COMPLET[j] || j).join(', ')}.\n\n` +
+          `Les plannings déjà enregistrés ne changent pas. Si ${data.prenom} ${data.nom} y figure encore ` +
+          `un de ces jours, retire-le à la main dans l'onglet Planning (clic sur son nom → « — vide — »).`);
+      }
+    }
+
     document.getElementById('overlay').classList.remove('open');
     showToast(editingId === null ? 'Bénévole ajouté.' : 'Fiche mise à jour.');
     await chargerBenevoles();
@@ -2129,7 +2158,7 @@
     const statutZone = document.getElementById('planningStatut');
 
     statutZone.innerHTML = planningEstEnregistre
-      ? `<span class="planning-statut-badge enregistre">✓ Planning enregistré — clique un nom pour le remplacer</span>`
+      ? `<span class="planning-statut-badge enregistre">✓ Planning enregistré, donc figé : un changement de jours habituels ou de postes sur une fiche ne le modifie pas — clique un nom pour le remplacer</span>`
       : `<span class="planning-statut-badge proposition">⚠ Proposition non enregistrée — clique « Enregistrer ce planning » pour la valider</span>`;
 
     let html = `<div class="jour-header">Semaine ${numeroSemaine(lundi)} — du ${formatDate(lundi)} au ${formatDate(ajouterJours(lundi, 4))}</div>`;
@@ -2541,6 +2570,8 @@
   // MODE ADMIN — PARAMÈTRES (taux de valorisation + IK)
   // ====================================================
   async function chargerParametres() {
+    await chargerForfait();
+    document.getElementById('paramForfait').value = FORFAIT_MINUTES;
     const { data: taux } = await sb.from('taux_valorisation').select('*').order('annee', { ascending: false });
     const { data: ik } = await sb.from('taux_kilometrique').select('*').order('annee', { ascending: false });
 
@@ -2611,6 +2642,16 @@
 
     showToast(`Paramètres ${annee} enregistrés.`);
     await chargerParametres();
+  };
+
+  // ---- Durée forfaitaire d'une session non clôturée
+  document.getElementById('btnSaveForfait').onclick = async () => {
+    const val = parseInt(document.getElementById('paramForfait').value, 10);
+    if (!val || val < 30 || val > 720) { alert('Durée invalide (entre 30 et 720 minutes).'); return; }
+    const { error } = await sb.from('parametres').upsert({ cle: 'forfait_session_minutes', valeur: String(val) });
+    if (error) { alert('Erreur : ' + error.message); return; }
+    FORFAIT_MINUTES = val;
+    showToast(`Durée forfaitaire : ${formatDuree(val)}.`);
   };
 
   // ====================================================

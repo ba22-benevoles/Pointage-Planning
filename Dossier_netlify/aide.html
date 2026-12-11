@@ -80,6 +80,14 @@
     <li>Choisis une date de la semaine visée, une proposition se calcule automatiquement (basée sur les jours habituels et postes qualifiés de chacun)</li>
     <li><strong>"Enregistrer ce planning"</strong> valide définitivement la semaine — sans ça, ce n'est qu'une proposition, et elle disparaît si tu changes de semaine</li>
   </ul>
+  <h3>Un planning enregistré est figé</h3>
+  <p>Une fois la semaine enregistrée, elle ne change plus d'elle-même quand une fiche est modifiée : un bénévole qui change de <strong>jours habituels</strong> ou de <strong>postes qualifiés</strong> reste affecté là où il était dans les semaines déjà enregistrées. Seules deux choses retirent quelqu'un automatiquement : une <strong>absence déclarée</strong> et un passage en <strong>Longue absence</strong> ou <strong>Inactif</strong>.</p>
+  <p>Après un changement de jours sur une fiche, deux façons de mettre le planning à jour :</p>
+  <ul>
+    <li><strong>Retouche à la main</strong> (conseillé pour un petit changement) — clique sur le nom de la personne dans la case concernée et choisis « — vide — », puis mets quelqu'un d'autre si besoin. Le reste de la semaine est conservé</li>
+    <li><strong>"Régénérer une proposition"</strong> — recalcule <em>toute</em> la semaine à partir des fiches actuelles (jours, postes, absences). Les retouches faites à la main sont perdues : remplacements, cases 🚚 Saint-Brieuc et 👤 Accompagnant. Rien n'est remplacé tant que tu ne cliques pas à nouveau sur <strong>"Enregistrer ce planning"</strong></li>
+  </ul>
+  <div class="astuce">Quand tu retires un jour habituel sur une fiche, un message te le rappelle au moment d'enregistrer. Au survol des boutons <strong>"Régénérer une proposition"</strong> et <strong>"Enregistrer ce planning"</strong>, une bulle résume aussi leur effet.</div>
   <h3>Éditer une case</h3>
   <p>Clique sur n'importe quelle case pour changer qui y est affecté — <strong>n'importe quel bénévole actif</strong> peut être choisi, pas seulement ceux qualifiés sur ce poste (utile pour un renfort exceptionnel). Le menu regroupe d'abord les qualifiés, puis les autres en dessous.</p>
   <div class="astuce">Si la personne choisie est déjà affectée sur un <strong>autre poste</strong> ce même jour, une confirmation te propose de la basculer proprement plutôt que de la dupliquer.</div>
@@ -114,6 +122,8 @@
   <h2 id="parametres">⚙️ Paramètres</h2>
   <h3>Taux de valorisation</h3>
   <p>Les montants (€/heure selon la fonction, €/km) utilisés pour calculer les bilans — à mettre à jour chaque année si le SMIC change.</p>
+  <h3>Session non clôturée</h3>
+  <p>Quand un bénévole a pointé son arrivée mais oublié son départ, sa présence compte pour une <strong>durée forfaitaire</strong> (3 h par défaut). Elle s'applique à la régularisation au kiosque, quand la personne revient pointer, et aux bilans. Elle se règle en minutes dans cet onglet (ex. <code>210</code> pour 3 h 30).</p>
   <h3>Seuils d'alerte par poste</h3>
   <p>Pour chaque poste : un <strong>Max</strong> éditable (nombre de lignes affichées dans le planning) et un <strong>Seuil d'alerte</strong> — si un poste tombe à ce seuil (ou moins) suite à un désistement après validation du planning, un email est automatiquement envoyé aux bénévoles qualifiés sur ce poste pour demander de l'aide. Laisser le seuil vide désactive l'alerte pour ce poste.</p>
 
