@@ -11,6 +11,8 @@ const SERVICE_ROLE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
 const BREVO_API_KEY = Deno.env.get('BREVO_API_KEY')!;
 const ADMIN_ALERT_EMAIL = Deno.env.get('ADMIN_ALERT_EMAIL')!; // ex. l'email de Serge
 const SENDER_EMAIL = Deno.env.get('SENDER_EMAIL') ?? 'pointage@esl22.fr';
+const SITE_NOM = Deno.env.get('SITE_NOM') ?? 'Lannion';
+const SITE_URL = Deno.env.get('SITE_URL') ?? 'https://pointage.esl22.fr';
 const SENDER_NAME = 'Pointage BA22';
 
 const sb = createClient(SUPABASE_URL, SERVICE_ROLE_KEY);
@@ -128,9 +130,9 @@ function construireHtmlPlanning(lundi: string, vendredi: string, postesConfig: a
   html += `
     <p style="color:#6B6A5E; font-size:13px; margin-top:24px;">
       Pour déclarer une absence à venir ou consulter ton planning à tout moment :<br>
-      <a href="https://pointage.esl22.fr/absence.html" style="color:#33513F;">https://pointage.esl22.fr/absence.html</a>
+      <a href="${SITE_URL}/absence.html" style="color:#33513F;">${SITE_URL}/absence.html</a>
     </p>
-    <p style="color:#6B6A5E; font-size:13px;">Banque Alimentaire de Lannion — Pointage BA22</p></div>`;
+    <p style="color:#6B6A5E; font-size:13px;">Banque Alimentaire de ${SITE_NOM} — Pointage BA22</p></div>`;
   return html;
 }
 
@@ -177,9 +179,9 @@ Deno.serve(async (req) => {
           <div style="white-space:pre-wrap;">${messageAdmin.trim()}</div>
           <p style="color:#6B6A5E; font-size:13px; margin-top:24px;">
             Pour déclarer une absence à venir ou consulter ton planning à tout moment :<br>
-            <a href="https://pointage.esl22.fr/absence.html" style="color:#33513F;">https://pointage.esl22.fr/absence.html</a>
+            <a href="${SITE_URL}/absence.html" style="color:#33513F;">${SITE_URL}/absence.html</a>
           </p>
-          <p style="color:#6B6A5E; font-size:13px;">Banque Alimentaire de Lannion — Pointage BA22</p>
+          <p style="color:#6B6A5E; font-size:13px;">Banque Alimentaire de ${SITE_NOM} — Pointage BA22</p>
         </div>`;
       const sujetMessage = 'Message de la Banque Alimentaire';
 

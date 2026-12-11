@@ -24,6 +24,12 @@ données salariés*/
 
 # Fichiers produits
 Dossier_saint_brieuc/
-*.zip
 *.bak
 sql/schema_public_*.sql
+
+ 
+ 
+*.csv
+
+Cerfa/cerfa_*.xlsx
+
