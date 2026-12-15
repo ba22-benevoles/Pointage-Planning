@@ -540,16 +540,30 @@
         <tbody id="tbodyParametres"></tbody>
       </table>
 
-      <div style="font-weight:700; color:var(--ink); margin: 32px 0 14px;">Seuils d'alerte par poste</div>
+      <div style="font-weight:700; color:var(--ink); margin: 32px 0 14px;">Postes</div>
+      <p style="color:var(--ink-soft); font-size:13px; margin-bottom:8px;">
+        <strong>Au planning</strong> : décocher un poste le retire des nouveaux plannings et des fiches
+        (les qualifications sont conservées). Les semaines déjà enregistrées ne changent pas :
+        l'effet commence à la prochaine semaine planifiée.
+      </p>
       <p style="color:var(--ink-soft); font-size:13px; margin-bottom:14px;">
-        Si un poste tombe à ce seuil (ou moins) suite à un désistement après validation du planning,
+        <strong>Seuil d'alerte</strong> : si un poste tombe à ce seuil (ou moins) suite à un désistement après validation du planning,
         un email d'alerte est envoyé automatiquement à tous les bénévoles qualifiés sur ce poste.
         Laisser vide pour désactiver l'alerte sur ce poste.
       </p>
       <table>
-        <thead><tr><th>Poste</th><th>Min</th><th>Max</th><th>Seuil d'alerte</th></tr></thead>
+        <thead><tr><th title="Proposé dans les nouveaux plannings et dans les fiches">Au planning</th><th>Poste</th><th>Min</th><th>Max</th><th>Seuil d'alerte</th><th></th></tr></thead>
         <tbody id="tbodySeuils"></tbody>
       </table>
+      <div class="conge-form" style="margin-top:14px;">
+        <div style="font-weight:700; color:var(--ink); margin-bottom:10px;">Ajouter un poste</div>
+        <div class="field-row" style="align-items:flex-end;">
+          <div class="field"><label>Nom</label><input type="text" id="nouveauPosteNom" placeholder="Ex. Accueil"></div>
+          <div class="field" style="flex:0 0 100px;"><label>Min</label><input type="number" id="nouveauPosteMin" min="0" value="0"></div>
+          <div class="field" style="flex:0 0 100px;"><label>Max</label><input type="number" id="nouveauPosteMax" min="0" placeholder="illimité"></div>
+          <div class="field" style="flex:0 0 auto;"><button class="btn-save" id="btnAjouterPoste">Ajouter</button></div>
+        </div>
+      </div>
     </div>
 
     <div class="view" id="view-bilans">
@@ -772,11 +786,11 @@
     const { data, error } = await sb.from('postes').select('*').order('id');
     if (error) { console.error(error); return; }
     POSTES = data.map(p => p.nom);
-    POSTES_CONFIG = data.map(p => ({ id: p.id, nom: p.nom, min: p.effectif_min, max: p.effectif_max, seuil_alerte: p.seuil_alerte }));
+    POSTES_CONFIG = data.map(p => ({ id: p.id, nom: p.nom, min: p.effectif_min, max: p.effectif_max, seuil_alerte: p.seuil_alerte, dans_planning: p.dans_planning !== false }));
 
     const filtre = document.getElementById('planningFiltrePoste');
     filtre.innerHTML = '<option value="">Tous les postes</option>' +
-      POSTES_CONFIG.map(p => `<option value="${p.nom}">${p.nom}</option>`).join('');
+      POSTES_CONFIG.map(p => `<option value="${p.nom}">${p.nom}${p.dans_planning ? '' : ' (hors planning)'}</option>`).join('');
 
     renderSeuilsAlerte();
   }
@@ -787,15 +801,77 @@
     tbody.innerHTML = '';
     POSTES_CONFIG.forEach(p => {
       const tr = document.createElement('tr');
-      tr.innerHTML = `
-        <td>${p.nom}</td>
-        <td>${p.min}</td>
-        <td></td>
-        <td></td>
-      `;
+      if (!p.dans_planning) tr.style.color = 'var(--ink-soft)';
+      tr.innerHTML = `<td style="text-align:center;"></td><td></td><td></td><td></td><td></td><td></td>`;
       const tds = tr.querySelectorAll('td');
-      const tdMax = tds[2];
-      const tdSeuil = tds[3];
+      const tdPlanning = tds[0], tdNom = tds[1], tdMin = tds[2], tdMax = tds[3], tdSeuil = tds[4], tdSuppr = tds[5];
+
+      // Case « Au planning »
+      const cbPlanning = document.createElement('input');
+      cbPlanning.type = 'checkbox';
+      cbPlanning.checked = p.dans_planning;
+      cbPlanning.title = 'Proposé dans les nouveaux plannings et dans les fiches';
+      cbPlanning.onchange = async () => {
+        const { error } = await sb.from('postes').update({ dans_planning: cbPlanning.checked }).eq('id', p.id);
+        if (error) { alert('Erreur : ' + error.message); cbPlanning.checked = p.dans_planning; return; }
+        showToast(cbPlanning.checked
+          ? `« ${p.nom} » est de nouveau proposé dans les plannings.`
+          : `« ${p.nom} » ne sera plus proposé dans les nouveaux plannings (les semaines enregistrées ne changent pas).`);
+        await chargerPostes();
+      };
+      tdPlanning.appendChild(cbPlanning);
+
+      // Nom du poste, modifiable
+      const inputNom = document.createElement('input');
+      inputNom.type = 'text';
+      inputNom.value = p.nom;
+      inputNom.style.width = '100%';
+      inputNom.onchange = async () => {
+        const nom = inputNom.value.trim();
+        if (!nom || POSTES_CONFIG.some(x => x.id !== p.id && x.nom.toLowerCase() === nom.toLowerCase())) {
+          alert('Nom vide ou déjà utilisé par un autre poste.'); inputNom.value = p.nom; return;
+        }
+        if (p.nom === 'Chauffeur' && !confirm('Le poste « Chauffeur » porte la ligne Lavage des camions et les cases 🚚 / Accompagnant : elles disparaîtront s\'il est renommé. Renommer quand même ?')) {
+          inputNom.value = p.nom; return;
+        }
+        const { error } = await sb.from('postes').update({ nom }).eq('id', p.id);
+        if (error) { alert('Erreur : ' + error.message); inputNom.value = p.nom; return; }
+        showToast(`Poste renommé : ${nom}.`);
+        await chargerPostes();
+        await chargerBenevoles();
+      };
+      tdNom.appendChild(inputNom);
+
+      // Min, modifiable
+      const inputMin = document.createElement('input');
+      inputMin.type = 'number';
+      inputMin.min = '0';
+      inputMin.style.width = '70px';
+      inputMin.value = p.min ?? 0;
+      inputMin.onchange = async () => {
+        const val = parseInt(inputMin.value, 10);
+        if (isNaN(val) || val < 0 || (p.max !== null && val > p.max)) {
+          alert('Min invalide (au moins 0, et pas plus que le max).'); inputMin.value = p.min ?? 0; return;
+        }
+        const { error } = await sb.from('postes').update({ effectif_min: val }).eq('id', p.id);
+        if (error) { alert('Erreur : ' + error.message); return; }
+        p.min = val;
+        showToast(`Effectif min mis à jour pour ${p.nom}.`);
+      };
+      tdMin.appendChild(inputMin);
+
+      // Suppression (refusée par la base si le poste a déjà servi)
+      const btnSuppr = document.createElement('button');
+      btnSuppr.className = 'btn-remove';
+      btnSuppr.textContent = 'Supprimer';
+      btnSuppr.onclick = async () => {
+        if (!confirm(`Supprimer définitivement le poste « ${p.nom} » ?`)) return;
+        const { error } = await sb.rpc('supprimer_poste', { p_id: p.id });
+        if (error) { alert(error.message); return; }
+        showToast(`Poste « ${p.nom} » supprimé.`);
+        await chargerPostes();
+      };
+      tdSuppr.appendChild(btnSuppr);
 
       // Champ Max, éditable — c'est lui qui fixe combien de lignes le poste
       // affiche dans le planning (POSTES_CONFIG.max).
@@ -833,6 +909,30 @@
 
       tbody.appendChild(tr);
     });
+  }
+
+  document.getElementById('btnAjouterPoste').onclick = async () => {
+    const nom = document.getElementById('nouveauPosteNom').value.trim();
+    const min = parseInt(document.getElementById('nouveauPosteMin').value || '0', 10);
+    const maxTxt = document.getElementById('nouveauPosteMax').value.trim();
+    const max = maxTxt === '' ? null : parseInt(maxTxt, 10);
+    if (!nom) { alert('Donne un nom au poste.'); return; }
+    if (POSTES_CONFIG.some(p => p.nom.toLowerCase() === nom.toLowerCase())) { alert('Un poste porte déjà ce nom.'); return; }
+    if (isNaN(min) || min < 0 || (max !== null && (isNaN(max) || max < min))) { alert('Min / max invalides.'); return; }
+    const { error } = await sb.from('postes').insert({ nom, effectif_min: min, effectif_max: max, dans_planning: true });
+    if (error) { alert('Erreur : ' + error.message); return; }
+    document.getElementById('nouveauPosteNom').value = '';
+    document.getElementById('nouveauPosteMin').value = '0';
+    document.getElementById('nouveauPosteMax').value = '';
+    showToast(`Poste « ${nom} » ajouté.`);
+    await chargerPostes();
+  };
+
+  // Postes à montrer dans un planning : ceux « au planning », plus ceux qui ont
+  // déjà des affectations dans la semaine affichée (une semaine enregistrée ne change pas).
+  function postesDuPlanning(joursData) {
+    return POSTES_CONFIG.filter(p => p.dans_planning ||
+      (joursData || []).some(j => (j.assignments && j.assignments[p.nom] || []).length));
   }
 
   async function chargerBenevoles() {
@@ -1658,10 +1758,12 @@
     const checksZone = document.getElementById('checksPostes');
     checksZone.innerHTML = '';
     const selected = b ? b.postes : [];
-    POSTES.forEach(p => {
+    POSTES_CONFIG.filter(pc => pc.dans_planning || selected.includes(pc.nom)).forEach(pc => {
+      const p = pc.nom;
       const label = document.createElement('label');
       label.className = 'check-pill' + (selected.includes(p) ? ' checked' : '');
-      label.innerHTML = `<input type="checkbox" value="${p}" ${selected.includes(p) ? 'checked' : ''}> ${p}`;
+      if (!pc.dans_planning) label.title = 'Poste retiré du planning (qualification conservée)';
+      label.innerHTML = `<input type="checkbox" value="${p}" ${selected.includes(p) ? 'checked' : ''}> ${p}${pc.dans_planning ? '' : ' (hors planning)'}`;
       label.querySelector('input').onchange = (e) => label.classList.toggle('checked', e.target.checked);
       checksZone.appendChild(label);
     });
@@ -2055,7 +2157,7 @@
       if (b.postes.length === 0) { nonAffectes.push({ b, raison: 'aucun poste qualifié sur sa fiche' }); return; }
       const candidats = b.postes
         .map(nom => POSTES_CONFIG.find(p => p.nom === nom))
-        .filter(p => p && (p.max === null || assignments[p.nom].length < p.max));
+        .filter(p => p && p.dans_planning && (p.max === null || assignments[p.nom].length < p.max));
       if (candidats.length === 0) { nonAffectes.push({ b, raison: 'ses postes qualifiés sont déjà complets' }); return; }
       candidats.sort((p1, p2) => {
         const manque1 = Math.max(0, p1.min - assignments[p1.nom].length);
@@ -2178,7 +2280,7 @@
     }
 
     const filtrePoste = document.getElementById('planningFiltrePoste').value;
-    const postesAAfficher = filtrePoste ? POSTES_CONFIG.filter(p => p.nom === filtrePoste) : POSTES_CONFIG;
+    const postesAAfficher = filtrePoste ? POSTES_CONFIG.filter(p => p.nom === filtrePoste) : postesDuPlanning(joursData);
 
     postesAAfficher.forEach(p => {
       const counts = joursData.map(j => j.ferme ? 0 : (j.assignments[p.nom] || []).length);

@@ -124,8 +124,15 @@
   <p>Les montants (€/heure selon la fonction, €/km) utilisés pour calculer les bilans — à mettre à jour chaque année si le SMIC change.</p>
   <h3>Session non clôturée</h3>
   <p>Quand un bénévole a pointé son arrivée mais oublié son départ, sa présence compte pour une <strong>durée forfaitaire</strong> (3 h par défaut). Elle s'applique à la régularisation au kiosque, quand la personne revient pointer, et aux bilans. Elle se règle en minutes dans cet onglet (ex. <code>210</code> pour 3 h 30).</p>
+  <h3>Postes</h3>
+  <ul>
+    <li><strong>Au planning</strong> — décoche un poste que le site n'utilise pas (ex. Cuisine) : il n'est plus proposé dans les nouveaux plannings ni sur les fiches. Les qualifications déjà cochées sont conservées et réapparaissent si tu le recoches. Les <strong>semaines déjà enregistrées ne changent pas</strong> : l'effet commence à la prochaine semaine planifiée</li>
+    <li><strong>Renommer</strong> — clique dans le nom et modifie-le. Attention au poste « Chauffeur » : la ligne Lavage et les cases 🚚 / Accompagnant y sont liées</li>
+    <li><strong>Ajouter</strong> — formulaire « Ajouter un poste » sous le tableau (nom, min, max)</li>
+    <li><strong>Supprimer</strong> — possible seulement pour un poste qui n'a jamais servi (aucune qualification, aucun planning). Sinon, décoche plutôt « Au planning » : l'historique et les bilans restent intacts</li>
+  </ul>
   <h3>Seuils d'alerte par poste</h3>
-  <p>Pour chaque poste : un <strong>Max</strong> éditable (nombre de lignes affichées dans le planning) et un <strong>Seuil d'alerte</strong> — si un poste tombe à ce seuil (ou moins) suite à un désistement après validation du planning, un email est automatiquement envoyé aux bénévoles qualifiés sur ce poste pour demander de l'aide. Laisser le seuil vide désactive l'alerte pour ce poste.</p>
+  <p>Pour chaque poste : un <strong>Min</strong> et un <strong>Max</strong> éditables (nombre de lignes affichées dans le planning) et un <strong>Seuil d'alerte</strong> — si un poste tombe à ce seuil (ou moins) suite à un désistement après validation du planning, un email est automatiquement envoyé aux bénévoles qualifiés sur ce poste pour demander de l'aide. Laisser le seuil vide désactive l'alerte pour ce poste.</p>
 
   <h2 id="bilans">📊 Bilans</h2>
   <p>Calcule pour chaque bénévole, sur une année choisie : jours de présence, heures valorisées, kilomètres et indemnité correspondante. Sert de base au CERFA de fin d'année.</p>

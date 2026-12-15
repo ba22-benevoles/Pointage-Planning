@@ -232,7 +232,7 @@ Deno.serve(async (req) => {
     }
 
     // 2. Construction du contenu HTML à partir du planning enregistré
-    const { data: postesConfig } = await sb.from('postes').select('id, nom, effectif_min, effectif_max').order('id');
+    const { data: postesConfig } = await sb.from('postes').select('id, nom, effectif_min, effectif_max, dans_planning').order('id');
     const planningParPoste: Record<string, any[][]> = {};
     (postesConfig || []).forEach((p) => { planningParPoste[p.nom] = [[], [], [], [], []]; });
 
@@ -247,7 +247,12 @@ Deno.serve(async (req) => {
     const { data: lavageRows } = await sb.from('lavage_camions').select('date').gte('date', lundi).lte('date', vendredi);
     const joursLavage = new Set((lavageRows || []).map((r: any) => r.date));
 
-    const htmlContenu = construireHtmlPlanning(lundi, vendredi, postesConfig || [], planningParPoste, joursLavage, messageAdmin);
+    // Postes affichés : ceux « au planning », plus ceux qui ont des affectations cette semaine
+    // (un poste décoché après l'enregistrement de la semaine reste visible pour cette semaine-là).
+    const postesAffiches = (postesConfig || []).filter((p: any) =>
+      p.dans_planning !== false || (planningParPoste[p.nom] || []).some((jour: any[]) => jour.length > 0));
+
+    const htmlContenu = construireHtmlPlanning(lundi, vendredi, postesAffiches, planningParPoste, joursLavage, messageAdmin);
 
     // 3. Envoi : soit à tous les bénévoles/salariés actifs, soit à un seul email de test
     const sujet = `Planning de la semaine du ${formatDateFr(lundi)}`;
