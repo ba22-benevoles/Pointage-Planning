@@ -33,3 +33,6 @@ sql/schema_public_*.sql
 
 Cerfa/cerfa_*.xlsx
 
+
+# Local Netlify folder
+.netlify
